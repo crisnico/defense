@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Spectrum InfoSec — MS Azure & Enterprise Exposure Analyzer</title>
+<style>
+  :root {
+    --bg: #070b14; --panel: #0e1525; --panel-2: #131d33; --border: #1e2d4d;
+    --text: #e6eefc; --muted: #8ea0c2; --accent: #38bdf8;
+    --danger: #f43f5e; --warn: #f59e0b; --ok: #10b981;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: radial-gradient(circle at 15% 0%, #101b36 0%, var(--bg) 55%); color: var(--text); font-family: var(--sans); min-height: 100vh; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 12px 22px; background: rgba(14,21,37,0.95); border-bottom: 1px solid var(--border); gap: 12px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .logo { width: 34px; height: 34px; border-radius: 8px; background: linear-gradient(135deg, #0ea5e9, #10b981); display: grid; place-items: center; font-weight: 800; color: #04101d; }
+  .brand h1 { font-size: 15px; font-weight: 700; }
+  .brand p { font-size: 11.5px; color: var(--muted); }
+  .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill { font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 999px; }
+  .pill-ok { color: #6ee7b7; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.35); }
+  .pill-az { color: #7dd3fc; background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.35); }
+  .btn { border: 1px solid var(--border); background: var(--panel-2); color: var(--text); padding: 6px 11px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .btn:hover { border-color: var(--accent); color: #fff; }
+  .btn-primary { background: linear-gradient(135deg, #0284c7, #0ea5e9); border-color: #38bdf8; color: #fff; }
+  .btn-ok { background: linear-gradient(135deg, #059669, #10b981); border-color: #34d399; color: #04101d; }
+  .btn-sm { padding: 4px 8px; font-size: 11px; }
+  .kpi-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 12px 22px 0; }
+  .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px; }
+  .kpi-label { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px; }
+  .kpi-val { font-size: 21px; font-weight: 800; font-family: var(--mono); }
+  .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .c-danger { color: var(--danger); } .c-ok { color: var(--ok); } .c-warn { color: var(--warn); } .c-accent { color: var(--accent); }
+  main { display: grid; grid-template-columns: 310px 1fr 330px; gap: 12px; padding: 12px 22px 20px; flex: 1; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 11px; display: flex; flex-direction: column; overflow: hidden; }
+  .card-head { padding: 10px 13px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: rgba(19,29,51,0.55); }
+  .card-head h2 { font-size: 12.5px; font-weight: 700; }
+  .card-body { padding: 12px; flex: 1; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; max-height: 600px; }
+  .dropzone { border: 1.5px dashed #2e4573; border-radius: 9px; padding: 14px; text-align: center; background: rgba(7,11,20,0.65); cursor: pointer; }
+  .dropzone:hover { border-color: var(--accent); }
+  .dropzone p { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+  .dropzone span { font-size: 11px; color: var(--muted); }
+  .fix-item { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; }
+  .fix-item.applied { border-color: rgba(16,185,129,0.55); background: rgba(16,185,129,0.09); }
+  .fix-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .fix-edge { font-family: var(--mono); font-size: 11px; color: var(--accent); font-weight: 700; word-break: break-all; }
+  .fix-drop { font-family: var(--mono); font-size: 11px; font-weight: 700; color: #6ee7b7; white-space: nowrap; }
+  .canvas-wrap { flex: 1; min-height: 440px; background: radial-gradient(circle at 50% 50%, #101b33 0%, #080d18 88%); }
+  svg#graph { width: 100%; height: 100%; display: block; min-height: 440px; }
+  .col-label { fill: #5e749e; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; }
+  .toolbar { display: flex; align-items: center; justify-content: space-between; padding: 9px 13px; border-top: 1px solid var(--border); background: rgba(14,21,37,0.92); font-size: 11.5px; color: var(--muted); font-family: var(--mono); }
+  .badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; text-transform: uppercase; }
+  .b-danger { background: rgba(244,63,94,0.18); color: #fda4af; border: 1px solid rgba(244,63,94,0.4); }
+  .b-ok { background: rgba(16,185,129,0.18); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+  .b-info { background: rgba(56,189,248,0.15); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.35); }
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(3,7,15,0.8); display: none; align-items: center; justify-content: center; z-index: 60; padding: 18px; }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 11px; width: 100%; max-width: 720px; overflow: hidden; }
+  .modal-head, .modal-foot { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .modal-foot { border-bottom: none; border-top: 1px solid var(--border); justify-content: flex-end; gap: 8px; }
+  .modal-body { padding: 14px 16px; }
+  pre { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: var(--mono); font-size: 11.5px; color: #cbd5e1; white-space: pre-wrap; max-height: 380px; overflow-y: auto; }
+  @media (max-width: 1120px) { .kpi-bar { grid-template-columns: repeat(2, 1fr); } main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">S</div>
+    <div>
+      <h1>Spectrum InfoSec — MS Azure & Enterprise Exposure Analyzer</h1>
+      <p>Community Edition (50-Node Limit) • Compiled Sovereign Engine • securecompany.ca</p>
+    </div>
+  </div>
+  <div class="controls">
+    <span class="pill pill-az" id="engineBadge">Engine: Connecting...</span>
+    <span class="pill pill-ok">Canada Sovereign • Zero Telemetry</span>
+    <button class="btn" onclick="loadAzureSample()">Load Azure Sample</button>
+  </div>
+</header>
+
+<section class="kpi-bar">
+  <div class="kpi"><div class="kpi-label">Exposure Score</div><div id="kpiScore" class="kpi-val c-danger">--</div><div id="kpiBase" class="kpi-sub">Computed server-side</div></div>
+  <div class="kpi"><div class="kpi-label">Open Attack Paths</div><div id="kpiPaths" class="kpi-val c-warn">--</div><div class="kpi-sub">Edge → Crown Jewels</div></div>
+  <div class="kpi"><div class="kpi-label">Est. ARTEX Breakout</div><div id="kpiAgent" class="kpi-val c-danger">--</div><div class="kpi-sub">vs. 45m Human SOC Triage</div></div>
+  <div class="kpi"><div class="kpi-label">Est. Human Breakout</div><div id="kpiHuman" class="kpi-val c-warn">--</div><div class="kpi-sub">Traditional adversary pace</div></div>
+  <div class="kpi"><div class="kpi-label">Reachable Crown Jewels</div><div id="kpiCrown" class="kpi-val c-danger">--</div><div id="kpiCap" class="kpi-sub">Community cap: 50 nodes</div></div>
+</section>
+
+<main>
+  <section class="card">
+    <div class="card-head"><h2>1. Azure / Scanner Ingestion</h2><span class="badge b-info" id="nodeBadge">0 Nodes</span></div>
+    <div class="card-body">
+      <div class="dropzone" onclick="document.getElementById('fileInput').click()">
+        <p>Upload Azure Snapshot JSON or Scanner CSV</p>
+        <span>Output from azure/collect-azure.sh, PowerShell, or Qualys/Nessus CSV</span>
+        <input type="file" id="fileInput" accept=".json,.csv" style="display:none" onchange="uploadFile(this.files[0])" />
+      </div>
+      <div style="font-size:11.5px; color:var(--muted); background:var(--bg); padding:10px; border-radius:8px; border:1px solid var(--border); line-height:1.5;">
+        <strong style="color:var(--text);">MS Azure Quick Collect (Read-Only):</strong><br/>
+        <code>./azure/collect-azure.sh azure_snapshot.json</code><br/><br/>
+        All analysis executes inside the local compiled engine inside your Azure Container App. Zero data leaves your tenant.
+      </div>
+      <div style="margin-top:auto; display:flex; flex-direction:column; gap:7px;">
+        <button class="btn btn-primary" onclick="openExport('sentinel')">🛡️ Export Microsoft Sentinel KQL</button>
+        <button class="btn" onclick="openExport('jira')">📋 Export Jira / DevOps Tickets</button>
+        <button class="btn" onclick="openExport('compliance')">📄 Export Bill C-8 / Law 25 Report</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>2. Live Azure Exposure Map</h2>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-sm btn-ok" onclick="applyTopFix()">Apply #1 Fix</button>
+        <button class="btn btn-sm" onclick="resetFixes()">Reset Fixes</button>
+      </div>
+    </div>
+    <div class="canvas-wrap"><svg id="graph" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid meet"></svg></div>
+    <div class="toolbar"><span id="statusLine">Ready</span><span>Click any edge to simulate remediation cut</span></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>3. Ranked Remediation Cuts</h2><span class="badge b-danger" id="cutBadge">0 Cuts</span></div>
+    <div class="card-body" id="cutList"></div>
+  </section>
+</main>
+
+<div id="modalBackdrop" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <div class="modal-head"><h3 id="modalTitle" style="font-size:14px;">Export</h3><button class="btn btn-sm" onclick="closeModal()">✕</button></div>
+    <div class="modal-body"><pre id="modalCode"></pre></div>
+    <div class="modal-foot"><button class="btn btn-primary" onclick="navigator.clipboard.writeText(document.getElementById('modalCode').textContent)">Copy</button><button class="btn" onclick="closeModal()">Close</button></div>
+  </div>
+</div>
+
+<script>
+let currentGraph = null;
+let currentAnalysis = null;
+let baselineScore = 0;
+let disabledEdges = new Set();
+
+async function checkHealth() {
+  try {
+    const r = await fetch("/healthz");
+    const j = await r.json();
+    document.getElementById("engineBadge").textContent = `Engine: ${j.version} (Opaque Binary)`;
+  } catch {
+    document.getElementById("engineBadge").textContent = "Server Required (/api/analyze)";
+  }
+}
+
+async function loadAzureSample() {
+  disabledEdges.clear();
+  const r = await fetch("/api/sample/azure");
+  const j = await r.json();
+  currentGraph = j.graph;
+  currentAnalysis = j.analysis;
+  baselineScore = j.analysis.exposure_score;
+  render();
+}
+
+async function reAnalyze() {
+  if (!currentGraph) return;
+  const r = await fetch("/api/analyze", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ graph: currentGraph, disabled_edge_ids: Array.from(disabledEdges) })
+  });
+  const j = await r.json();
+  if (j.error) { alert(j.error); return; }
+  currentGraph = j.graph;
+  currentAnalysis = j.analysis;
+  baselineScore = j.baseline_score;
+  render();
+}
+
+async function uploadFile(file) {
+  if (!file) return;
+  const text = await file.text();
+  disabledEdges.clear();
+  if (file.name.toLowerCase().endsWith(".csv")) {
+    const r = await fetch("/api/ingest/csv", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ csv: text, filename: file.name })
+    });
+    const j = await r.json();
+    if (j.error) { alert(j.error); return; }
+    currentGraph = j.graph;
+    currentAnalysis = j.analysis;
+    baselineScore = j.analysis.exposure_score;
+    render();
+  } else {
+    currentGraph = JSON.parse(text);
+    await reAnalyze();
+  }
+}
+
+function toggleEdge(eid) {
+  if (disabledEdges.has(eid)) disabledEdges.delete(eid);
+  else disabledEdges.add(eid);
+  reAnalyze();
+}
+
+function applyTopFix() {
+  if (currentAnalysis && currentAnalysis.ranked_remediations.length > 0) {
+    disabledEdges.add(currentAnalysis.ranked_remediations[0].edge_id);
+    reAnalyze();
+  }
+}
+
+function resetFixes() {
+  disabledEdges.clear();
+  reAnalyze();
+}
+
+function colForType(t) {
+  if (t === "external_entry") return 0;
+  if (t === "api" || t === "host") return 1;
+  if (t === "identity" || t === "cloud_role") return 2;
+  return 3;
+}
+
+function render() {
+  const a = currentAnalysis;
+  const g = currentGraph;
+  if (!a || !g) return;
+
+  const sc = document.getElementById("kpiScore");
+  sc.textContent = `${a.exposure_score} / 100`;
+  sc.className = "kpi-val " + (a.exposure_score >= 60 ? "c-danger" : a.exposure_score > 0 ? "c-warn" : "c-ok");
+  document.getElementById("kpiBase").textContent = `Baseline: ${baselineScore} / 100 (${disabledEdges.size} fixes)`;
+
+  document.getElementById("kpiPaths").textContent = a.open_attack_paths;
+  document.getElementById("kpiAgent").textContent = a.open_attack_paths > 0 ? `${a.estimated_agent_breakout_mins} min` : "BLOCKED";
+  document.getElementById("kpiAgent").className = "kpi-val " + (a.open_attack_paths > 0 ? "c-danger" : "c-ok");
+  document.getElementById("kpiHuman").textContent = a.open_attack_paths > 0 ? `${a.estimated_human_breakout_hours} hrs` : "BLOCKED";
+
+  const totalCJ = g.nodes.filter(n => n.crown_jewel).length;
+  document.getElementById("kpiCrown").textContent = `${a.reachable_crown_jewels} / ${totalCJ}`;
+  document.getElementById("kpiCap").textContent = a.community_cap_exceeded
+    ? `⚠ Cap hit (${a.community_max_nodes} nodes) — Upgrade to Enterprise`
+    : `Nodes: ${a.node_count} / ${a.community_max_nodes} Community Cap`;
+  document.getElementById("nodeBadge").textContent = `${g.nodes.length} Nodes`;
+  document.getElementById("statusLine").textContent = `${g.organization_profile || "Azure Environment"} • ${a.open_attack_paths} active path(s)`;
+
+  // Render SVG
+  const cols = [[],[],[],[]];
+  g.nodes.forEach(n => cols[colForType(n.type)].push(n));
+  const colX = [85, 290, 500, 705];
+  const titles = ["1. Azure Edge", "2. Apps / VMs", "3. Entra ID / RBAC", "4. Crown Jewels"];
+  const pos = {};
+  cols.forEach((c, ci) => {
+    const sp = 380 / Math.max(1, c.length);
+    c.forEach((n, ri) => pos[n.id] = { x: colX[ci], y: 55 + sp * (ri + 0.5) });
+  });
+
+  let svg = `<defs>
+    <marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#334b7a"/></marker>
+    <marker id="ad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#f43f5e"/></marker>
+    <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#10b981"/></marker>
+  </defs>`;
+  titles.forEach((t, i) => svg += `<text x="${colX[i]}" y="26" text-anchor="middle" class="col-label">${t}</text>`);
+
+  const hotEdges = new Set(a.ranked_remediations.map(r => r.edge_id));
+  g.edges.forEach(e => {
+    const p1 = pos[e.source], p2 = pos[e.target];
+    if (!p1 || !p2) return;
+    const cut = disabledEdges.has(e.id);
+    const hot = !cut && hotEdges.has(e.id);
+    const color = cut ? "#10b981" : (hot ? "#f43f5e" : "#334b7a");
+    const marker = cut ? "url(#ao)" : (hot ? "url(#ad)" : "url(#am)");
+    const dash = cut ? 'stroke-dasharray="6,5"' : "";
+    svg += `<line x1="${p1.x+68}" y1="${p1.y}" x2="${p2.x-72}" y2="${p2.y}" stroke="${color}" stroke-width="${hot?3:2}" ${dash} marker-end="${marker}" style="cursor:pointer" onclick="toggleEdge('${e.id}')"/>`;
+  });
+
+  g.nodes.forEach(n => {
+    const p = pos[n.id];
+    const lbl = n.label.length > 20 ? n.label.slice(0,19) + "…" : n.label;
+    const stroke = n.crown_jewel ? "#f59e0b" : (n.type === "external_entry" ? "#f43f5e" : "#334b7a");
+    svg += `<g><rect x="${p.x-68}" y="${p.y-23}" width="136" height="46" rx="9" fill="${n.crown_jewel?'#1e1b13':'#131d33'}" stroke="${stroke}" stroke-width="1.8"/>
+      <text x="${p.x}" y="${p.y-3}" text-anchor="middle" fill="#e6eefc" font-size="11" font-weight="700">${lbl}</text>
+      <text x="${p.x}" y="${p.y+13}" text-anchor="middle" fill="#8ea0c2" font-size="9.5">${n.type}${n.crown_jewel?" ★":""}</text></g>`;
+  });
+  document.getElementById("graph").innerHTML = svg;
+
+  // Render cuts
+  const list = document.getElementById("cutList");
+  document.getElementById("cutBadge").textContent = `${a.ranked_remediations.length} Active`;
+  const items = a.ranked_remediations.map((r, i) => `
+    <div class="fix-item">
+      <div class="fix-top"><span class="fix-edge">#${i+1} ${r.source} → ${r.target}</span><span class="fix-drop">-${r.exposure_reduction} pts</span></div>
+      <div style="font-size:11px; margin-bottom:5px;"><code>${r.relation}</code> (${r.risk_level})</div>
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--muted);">
+        <span>Post-fix: <strong>${r.post_fix_score}/100</strong></span>
+        <button class="btn btn-sm btn-primary" onclick="toggleEdge('${r.edge_id}')">Apply Cut</button>
+      </div>
+    </div>`).join("");
+
+  const appliedItems = Array.from(disabledEdges).map(eid => {
+    const e = g.edges.find(x => x.id === eid);
+    if (!e) return "";
+    return `<div class="fix-item applied">
+      <div class="fix-top"><span class="fix-edge">✓ ${e.source} → ${e.target}</span><button class="btn btn-sm" onclick="toggleEdge('${eid}')">Undo</button></div>
+      <div style="font-size:11px; color:#6ee7b7;">Remediated: ${e.relation}</div>
+    </div>`;
+  }).join("");
+
+  list.innerHTML = (items || `<div style="font-size:12px; color:var(--ok); padding:10px; background:rgba(16,185,129,0.08); border-radius:8px;">All paths blocked (Score: 0/100).</div>`) + appliedItems;
+}
+
+function openExport(kind) {
+  if (!currentGraph || !currentAnalysis) return;
+  const targets = currentAnalysis.ranked_remediations.slice(0, 3);
+  let title = "", code = "";
+  if (kind === "sentinel") {
+    title = "Microsoft Sentinel (KQL) Choke-Point Watchlist";
+    const res = targets.map(t => `"${t.target}"`).join(", ") || '"kv-prod-core-cac"';
+    code = `// Microsoft Sentinel KQL — Priority Choke-Point Detection\nAzureActivity\n| where Resource in (${res})\n| where ActivityStatusValue == "Failure" or OperationNameValue has_any ("Secret", "RoleAssignments")\n| summarize Events=count() by bin(TimeGenerated, 5m), CallerIpAddress, Caller, Resource\n| where Events > 10`;
+  } else if (kind === "jira") {
+    title = "Jira / Azure DevOps Remediation Work Items";
+    code = targets.map((t, i) => `[AZ-SEC-${501+i}] Remediate ${t.source} -> ${t.target}\nRisk: ${t.risk_level.toUpperCase()} | Exposure Drop: -${t.exposure_reduction} pts\nVector: ${t.relation}\nControls: NIST CSF 2.0 PR.AA-05 / ISO 27001 A.8.22 / Canada Bill C-8`).join("\n\n") || "No remaining open paths.";
+  } else {
+    title = "Bill C-8 / Quebec Law 25 / ISO 27001 Executive Report";
+    code = `SPECTRUM INFOSEC — MICROSOFT AZURE SOVEREIGN EXPOSURE REPORT\nEnvironment: ${currentGraph.organization_profile}\nEngine: ${currentAnalysis.engine_version} (Opaque Binary • Zero Outbound Telemetry)\nBaseline Exposure Score: ${baselineScore} / 100\nCurrent Exposure Score:  ${currentAnalysis.exposure_score} / 100\nOpen Paths to Crown Jewels: ${currentAnalysis.open_attack_paths}\nEst. Autonomous Breakout: ${currentAnalysis.estimated_agent_breakout_mins} min\nRemediations Applied: ${disabledEdges.size}`;
+  }
+  document.getElementById("modalTitle").textContent = title;
+  document.getElementById("modalCode").textContent = code;
+  document.getElementById("modalBackdrop").classList.add("open");
+}
+function closeModal() { document.getElementById("modalBackdrop").classList.remove("open"); }
+
+checkHealth();
+loadAzureSample();
+</script>
+</body>
+</html>

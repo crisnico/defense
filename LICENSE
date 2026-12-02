@@ -1,0 +1,15 @@
+SPECTRUM INFOSEC — LIMITED OPEN-SOURCE DUAL LICENSE
+
+1. OPEN COLLECTORS, AZURE TEMPLATES & WEB SHELL (Apache License 2.0)
+All human-readable source files in `collectors/`, `azure/`, `web/`, `samples/`,
+`spectrum_cli.py`, and `spectrum_server.py` are licensed under the Apache
+License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0).
+You may audit, modify, and redistribute these integration components freely.
+
+2. COMPILED ANALYSIS ENGINE (`engine/libspectrum_core.*`) — PROPRIETARY COMMUNITY EDITION
+Copyright (c) 2026 Spectrum InfoSec Ltd. (securecompany.ca). All rights reserved.
+- Granted free of charge for internal evaluation and non-commercial/SMB use up to
+  50 modeled nodes per environment.
+- Reverse engineering, decompilation, disassembly, or redistribution as a
+  competing SaaS/hosted service is strictly prohibited without an Enterprise
+  or MSSP Partner license from Spectrum InfoSec.

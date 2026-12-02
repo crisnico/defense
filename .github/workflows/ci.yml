@@ -1,0 +1,20 @@
+name: CI — Verify Collectors & Engine ABI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run unit & API integration tests
+        run: python -m unittest discover -s tests -v
+      - name: Verify Docker image builds cleanly
+        run: docker build -t spectrum-community:ci .

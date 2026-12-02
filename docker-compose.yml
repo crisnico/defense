@@ -1,0 +1,9 @@
+services:
+  spectrum-azure:
+    build: .
+    container_name: spectrum-community-azure
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./output:/app/output
+    restart: unless-stopped

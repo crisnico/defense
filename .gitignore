@@ -1,0 +1,10 @@
+# NEVER commit private engine source code!
+private-engine-builder/
+*.c
+*.h
+*.o
+__pycache__/
+*.pyc
+output/
+azure_snapshot.json
+.env

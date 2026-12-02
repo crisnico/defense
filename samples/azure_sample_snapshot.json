@@ -1,0 +1,67 @@
+{
+  "subscriptionName": "Contoso-Quebec-Prod (Canada Central \u2022 Bill C-8)",
+  "collectedAt": "2026-12-02T14:00:00Z",
+  "web_apps": [
+    {
+      "name": "app-legacy-telemetry-api",
+      "resourceGroup": "rg-prod-edge-cac",
+      "publicNetworkAccess": "Enabled",
+      "httpsOnly": true,
+      "unauthenticated": true,
+      "managedIdentityPrincipalId": "sp-telemetry-sync-mi"
+    },
+    {
+      "name": "func-partner-ingest",
+      "resourceGroup": "rg-prod-edge-cac",
+      "publicNetworkAccess": "Enabled",
+      "httpsOnly": true,
+      "unauthenticated": false,
+      "managedIdentityPrincipalId": "sp-partner-relay-mi"
+    }
+  ],
+  "open_nsg_rules": [
+    {
+      "nsgName": "nsg-contractor-jumpbox",
+      "target": "vm-contractor-jump-01",
+      "destinationPortRange": "3389",
+      "sourceAddressPrefix": "*"
+    }
+  ],
+  "key_vaults": [
+    {
+      "name": "kv-prod-core-cac",
+      "location": "canadacentral",
+      "publicNetworkAccess": "Enabled",
+      "defaultAction": "Allow"
+    }
+  ],
+  "partner_tenants": [
+    {
+      "id": "tenant-downstream-grid",
+      "name": "Partner Grid Tenant (Azure Lighthouse)"
+    }
+  ],
+  "role_assignments": [
+    {
+      "principalId": "sp-telemetry-sync-mi",
+      "principalName": "sp-telemetry-sync-mi",
+      "roleDefinitionName": "Key Vault Secrets Officer",
+      "targetResource": "kv-prod-core-cac",
+      "hasClientSecret": false
+    },
+    {
+      "principalId": "sp-telemetry-sync-mi",
+      "principalName": "sp-telemetry-sync-mi",
+      "roleDefinitionName": "Contributor",
+      "targetResource": "tenant-downstream-grid",
+      "hasClientSecret": false
+    },
+    {
+      "principalId": "sp-partner-relay-mi",
+      "principalName": "sp-partner-relay-mi",
+      "roleDefinitionName": "Key Vault Secrets User",
+      "targetResource": "kv-prod-core-cac",
+      "hasClientSecret": false
+    }
+  ]
+}

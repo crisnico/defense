@@ -1,0 +1,31 @@
+name: Publish GitHub Release & Checksums
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m unittest discover -s tests -v
+      - name: Package release ZIP and SHA-256 checksums
+        run: |
+          TAG=${GITHUB_REF_NAME}
+          mkdir -p dist
+          zip -r dist/spectrum-community-azure-${TAG}.zip spectrum_cli.py spectrum_server.py collectors/ engine/ azure/ samples/ web/ Dockerfile docker-compose.yml README.md LICENSE SECURITY.md
+          (cd dist && sha256sum spectrum-community-azure-${TAG}.zip > SHA256SUMS.txt)
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/spectrum-community-azure-*.zip
+            dist/SHA256SUMS.txt
+          generate_release_notes: true

@@ -1,0 +1,27 @@
+name: Deploy to Microsoft Azure Container Apps
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "azure-v*"
+
+jobs:
+  deploy-azure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Log in to Microsoft Azure
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Build and Deploy to Azure Container Apps
+        uses: azure/container-apps-deploy-action@v2
+        with:
+          appSourcePath: ${{ github.workspace }}
+          acrName: ${{ secrets.AZURE_ACR_NAME }}
+          containerAppName: spectrum-exposure-analyzer
+          resourceGroup: rg-spectrum-cac
+          imageToBuild: ${{ secrets.AZURE_ACR_NAME }}.azurecr.io/spectrum-community:${{ github.sha }}
